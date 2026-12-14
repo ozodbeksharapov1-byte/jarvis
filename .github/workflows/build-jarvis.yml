@@ -1,0 +1,32 @@
+name: Build Jarvis APK
+on: workflow_dispatch
+
+# Change these to suit you. Hours use the 24-hour clock.
+env:
+  WAKE_FROM_HOUR: "5"
+  MORNING_END_HOUR: "13"
+  EVENING_FROM_HOUR: "21"
+  CURRENCY: "$"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Write settings (phone-only)
+        run: |
+          cd app/src/main/assets
+          jq --argjson wake "$WAKE_FROM_HOUR" --argjson end "$MORNING_END_HOUR" \
+             --argjson eve "$EVENING_FROM_HOUR" --arg cur "$CURRENCY" \
+             '.wakeFromHour=$wake | .morningEndHour=$end | .eveningFromHour=$eve | .currency=$cur | .bridgeUrl=""' \
+             config.example.json > config.json
+      - name: Test and build
+        run: bash ./gradlew test assembleDebug
+      - uses: actions/upload-artifact@v6
+        with:
+          name: jarvis-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
